@@ -25,12 +25,12 @@ def public(room_id: int) -> dict:
 
 @app.get("/health")
 def health() -> dict:
-    return {"status": "running"}
+    return {"status": "ok"}
 
 
-@app.post("/rooms")
+@app.post("/rooms", status_code=201)
 def create_room(body: RoomCreate) -> dict:
-    room_id = len(rooms)
+    room_id = len(rooms) + 1
     rooms[room_id] = {"players": [body.player], "board": "." * 9, "turn": None, "status": "waiting", "winner": None}
     return public(room_id)
 
@@ -42,12 +42,29 @@ def list_rooms() -> list[dict]:
 
 @app.get("/rooms/{room_id}")
 def get_room(room_id: int) -> dict:
+    if room_id not in rooms:
+        raise error(404, "room_not_found", "Комната не найдена")
     return public(room_id)
 
 
 @app.post("/rooms/{room_id}/join")
 def join(room_id: int, body: JoinIn) -> dict:
-    raise NotImplementedError("задача 3")
+    if room_id not in rooms:
+        raise error(404, "room_not_found", "Комната не найдена")
+
+    r = rooms[room_id]
+
+    if len(r["players"]) == 2:
+        raise error(409, "room_full", "Комната заполнена")
+
+    if body.player in r["players"]:
+        raise error(409, "name_taken", "Имя уже занято")
+
+    r["players"].append(body.player)
+    r["status"] = "playing"
+    r["turn"] = r["players"][0]
+
+    return public(room_id)
 
 
 @app.post("/rooms/{room_id}/moves")
