@@ -51,13 +51,20 @@ def is_valid_branch(name: str) -> bool:
 # Задача 4
 def commit_problems(message: str) -> list[str]:
     """Список нарушений в первой строке сообщения коммита. Пустой список — всё хорошо."""
+    if not message or not message.strip():
+        return ["пустое сообщение коммита"]
     problems = []
     first = message.splitlines()[0]
     area, sep, text = first.partition(": ")
     if not sep:
         problems.append("нет области: нужен формат «область: что сделано»")
-    elif area not in COMMIT_AREAS:
-        problems.append(f"неизвестная область {area!r}")
+    else:
+        if area not in COMMIT_AREAS:
+            problems.append(f"неизвестная область {area!r}")
+        if not text.strip():
+            problems.append("пустое описание после области")
+        elif text[0].isupper():
+            problems.append("описание должно начинаться со строчной буквы")
     if len(first) > 72:
         problems.append("первая строка длиннее 72 символов")
     if first.endswith("."):
