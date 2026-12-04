@@ -63,21 +63,20 @@ def is_valid_branch(name: str) -> bool:
 
 # Задача 4
 def commit_problems(message: str) -> list[str]:
-    """Список нарушений в первой строке сообщения коммита. Пустой список — всё хорошо."""
     problems = []
     if not message.strip():
         return ["пусто"]
     first = message.splitlines()[0]
     area, sep, text = first.partition(": ")
     if not sep:
-        problems.append("нет области: нужен формат «область: что сделано»")
+        problems.append("нет :")
     elif area not in COMMIT_AREAS:
-        problems.append(f"неизвестная область {area!r}")
+        problems.append("неизвестная область")
     if len(first) > 72:
         problems.append("первая строка длиннее 72 символов")
     if sep and not text.strip():
         problems.append("описания нет")
-    if first.endswith("."):
+    if first[-1] == ".":
         problems.append("точка в конце")
     return problems
 
@@ -85,22 +84,62 @@ def commit_problems(message: str) -> list[str]:
 
 
 # Задача 5
+
 def parse_log(log: str) -> list[dict]:
     """Вывод `git log --oneline` → список {"hash", "area", "text"}.
 
     Для строк без области area = None, text — всё сообщение.
-    """
-    # TODO
-    return []
+    """ 
+    result = []
+
+    for line in log.splitlines():
+        hash1, message = line.split(" ", 1)
+
+        area, sep, text = message.partition(": ")
+
+        if sep and area in COMMIT_AREAS:
+            result.append({
+                "hash": hash1,
+                "area": area,
+                "text": text
+            })
+        else:
+            result.append({
+                "hash": hash1,
+                "area": None,
+                "text": message
+            })
+
+    return result
+
 
 
 def count_by_area(log: str) -> dict[str, int]:
     """Сколько коммитов в каждой области (коммиты без области не считаем)."""
+    result = {}
+
+    for commit in parse_log(log):
+        area = commit["area"]
+
+        if area is not None:
+            if area not in result:
+                result[area] = 0
+
+            result[area] += 1
+
+    return result
+
 
 
 
 # print(slugify(input()))
 # print(branch_name(int(input()), input()))
 # print(is_valid_branch("feature/board"))
-print(commit_problems("   ") == ["пусто"])
-print(commit_problems("bot: добавил новую команду") == [])
+# print(commit_problems("   ") == ["пусто"])
+# print(commit_problems("bot: добавил новую команду") == [])
+# log = """a1b2c3d game: добавил игровое поле
+# d4e5f6a bot: добавил команду start
+# g7h8i9j game: исправил движение
+# k1l2m3n bot: добавил команду help"""
+# print(parse_log(log))
+# print(count_by_area(log))
