@@ -14,6 +14,7 @@ def error(status: int, code: str, message: str) -> HTTPException:
     return HTTPException(status, detail={"code": code, "message": message})
 
 
+
 # TODO (задача 7*): ошибки валидации FastAPI (422) тоже должны быть в формате спеки.
 
 
@@ -24,12 +25,13 @@ def public(room_id: int) -> dict:
         raise error(status=404,code='room_not_found',message='нету')
     for name in r["players"]:
         if len(name) != 0:
-            print(name[0])
+            #print(name[0])
             if name[0] == ' ' or name[len(name)-1] == ' ':
                 a=True
             else:
                 a=False
         if len(name) > 20 or name=='' or a:
+            r["players"].remove(name)
             raise error(status=422,code='invalid_name',message='недопустимое имя')
     return {"room_id": room_id, "players": r["players"], "board": r["board"], "turn": r["turn"],
             "status": r["status"], "winner": r["winner"]}
@@ -54,12 +56,27 @@ def list_rooms() -> list[dict]:
 
 @app.get("/rooms/{room_id}")
 def get_room(room_id: int) -> dict:
+    a = public(room_id)
+    print(a)
     return public(room_id)
 
 
 @app.post("/rooms/{room_id}/join")
 def join(room_id: int, body: JoinIn) -> dict:
-    raise NotImplementedError("задача 3")
+    public(room_id)
+    r = rooms[room_id]
+    if len(r["players"]) == 2:
+         raise error(status=409,code='room_full',message='Комната заполнена')
+    if body.player not in r["players"]:
+        r["players"].append(body.player)
+    else:
+        raise error(status=409,code='name_taken',message='Такое имя уже есть')
+    r["status"] = "playing"
+#    print(rooms[room_id]["players"])
+    r["turn"] = r["players"][0]
+    result = public(room_id)
+    result["status_code"] = 200
+    return result
 
 
 @app.post("/rooms/{room_id}/moves")
