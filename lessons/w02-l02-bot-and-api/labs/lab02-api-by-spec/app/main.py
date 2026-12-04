@@ -18,7 +18,19 @@ def error(status: int, code: str, message: str) -> HTTPException:
 
 
 def public(room_id: int) -> dict:
-    r = rooms[room_id]
+    if room_id in rooms:
+    	r = rooms[room_id]
+    else:
+        raise error(status=404,code='room_not_found',message='нету')
+    for name in r["players"]:
+        if len(name) != 0:
+            print(name[0])
+            if name[0] == ' ' or name[len(name)-1] == ' ':
+                a=True
+            else:
+                a=False
+        if len(name) > 20 or name=='' or a:
+            raise error(status=422,code='invalid_name',message='недопустимое имя')
     return {"room_id": room_id, "players": r["players"], "board": r["board"], "turn": r["turn"],
             "status": r["status"], "winner": r["winner"]}
 
@@ -28,9 +40,9 @@ def health() -> dict:
     return {"status": "ok"}
 
 
-@app.post("/rooms")
+@app.post("/rooms",status_code=201)
 def create_room(body: RoomCreate) -> dict:
-    room_id = len(rooms)
+    room_id = len(rooms) + 1
     rooms[room_id] = {"players": [body.player], "board": "." * 9, "turn": None, "status": "waiting", "winner": None}
     return public(room_id)
 
