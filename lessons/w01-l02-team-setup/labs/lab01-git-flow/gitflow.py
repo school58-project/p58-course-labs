@@ -15,6 +15,7 @@ TRANSLIT = {
     "п": "p", "р": "r", "с": "s", "т": "t", "у": "u", "ф": "f", "х": "h",
     "ц": "c", "ч": "ch", "ш": "sh", "ъ": "", "ы": "y", "ь": "",
     "э": "e", "ю": "yu", "я": "ya",
+    "ё": "e", "й": "y", "щ": "sch",
 }
 
 
@@ -25,11 +26,11 @@ def slugify(title: str) -> str:
     for ch in title.lower():
         if ch in TRANSLIT:
             result += TRANSLIT[ch]
-        elif ch.isalnum():
+        elif ch.isascii() and ch.isalnum():
             result += ch
         else:
             result += "-"
-    return result.strip("-")
+    return re.sub(r"-+", "-", result).strip("-")
 
 
 # Задача 2
