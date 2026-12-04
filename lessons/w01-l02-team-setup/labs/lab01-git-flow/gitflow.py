@@ -44,8 +44,8 @@ def branch_name(issue: int, title: str, kind: str = "feature") -> str:
 # Задача 3
 def is_valid_branch(name: str) -> bool:
     """Соответствует ли имя ветки правилам проекта."""
-    kind, _, rest = name.partition("/")
-    return kind in BRANCH_TYPES and rest != ""
+    types_pattern = "|".join(BRANCH_TYPES)
+    return bool(re.fullmatch(rf"({types_pattern})/[1-9][0-9]*-[a-z0-9]+(?:-[a-z0-9]+)*", name))
 
 
 # Задача 4
