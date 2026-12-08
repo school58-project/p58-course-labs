@@ -67,10 +67,12 @@ def join(room_id: int, body: JoinIn) -> dict:
     r = rooms[room_id]
     if len(r["players"]) == 2:
          raise error(status=409,code='room_full',message='Комната заполнена')
+
     if body.player not in r["players"]:
         r["players"].append(body.player)
     else:
         raise error(status=409,code='name_taken',message='Такое имя уже есть')
+
     r["status"] = "playing"
 #    print(rooms[room_id]["players"])
     r["turn"] = r["players"][0]
@@ -81,8 +83,33 @@ def join(room_id: int, body: JoinIn) -> dict:
 
 @app.post("/rooms/{room_id}/moves")
 def move(room_id: int, body: MoveIn) -> dict:
+    public(room_id)
     r = rooms[room_id]
+    # print(r, body)
+
+
+    if body.player not in r["players"]:
+        raise error(status=403,code="not_a_player",message="игрок не найден в комнате")
+    
+
     mark = MARKS[r["players"].index(body.player)]
-    r["board"] = game.place(r["board"], body.cell, mark)
+
+    cell = body.cell
+
+    if r["status"] == "waiting" or r["status"] == "finished":
+        raise error(status=409,code="not_playing",message="игра не начата или уже закончена")
+
+    if r['turn'] != body.player:
+        raise error(status=409, code='not_your_turn', message='не ваш ход')
+
+    if cell not in range(8):
+        raise error(status=422,code="validation_error",message="вне диапазона клеток")
+    if r['board'][cell] != '.':
+        raise error(status=409,code='cell_taken',message='клетка уже занята')
+        
+
+    r["board"] = game.place(r["board"], cell, mark)
+    r['turn'] = r['players'][1] if r["players"].index(body.player) == 0 else r['players'][0]
+    print('ход смена',r['turn'])
     # TODO (задачи 4 и 5): проверки из спеки, смена хода, победа и ничья
     return public(room_id)
