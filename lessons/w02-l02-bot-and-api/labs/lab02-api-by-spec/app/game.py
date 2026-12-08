@@ -7,7 +7,10 @@ def winner(board: str) -> str | None:
     """Возвращает "X" или "O", если есть три в ряд, иначе None. board — 9 символов из "XO."."""
     for a, b, c in LINES:
         if board[a] == board[b] == board[c]:
-            return board[a]
+            if board[a] != '.':
+                return board[a]
+            else:
+                continue
     return None
 
 
