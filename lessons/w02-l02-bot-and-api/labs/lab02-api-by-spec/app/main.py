@@ -25,7 +25,7 @@ def public(room_id: int) -> dict:
 
 @app.get("/health")
 def health() -> dict:
-    return {"status": "running"}
+    return {"status": "ok"}
 
 
 @app.post("/rooms")
