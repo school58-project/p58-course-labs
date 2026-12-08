@@ -8,6 +8,7 @@ from conftest import play
     ("X...X...X", "X"), ("..O.O.O..", "O"), (".........", None), ("XOXOXOOXO", None),
 ])
 def test_winner(board, expected):
+    print(board)
     assert game.winner(board) == expected
 
 
