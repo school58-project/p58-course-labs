@@ -70,7 +70,30 @@ def get_room(room_id: int) -> dict:
 
 @app.post("/rooms/{room_id}/join")
 def join(room_id: int, body: JoinIn) -> dict:
-    raise NotImplementedError("задача 3")
+    # Проверяем существование комнаты
+    if room_id not in rooms:
+        raise error(404, "room_not_found", "Комната не найдена")
+
+    r = rooms[room_id]
+
+    # Проверяем, есть ли уже два игрока
+    if len(r["players"]) >= 2:
+        raise error(409, "room_full", "Комната уже заполнена")
+
+    # Проверяем, не занято ли имя
+    if body.player in r["players"]:
+        raise error(409, "name_taken", "Это имя уже занято")
+
+    # Добавляем второго игрока
+    r["players"].append(body.player)
+
+    # Начинаем игру
+    r["status"] = "playing"
+
+    # Первым ходит создатель комнаты
+    r["turn"] = r["players"][0]
+
+    return public(room_id)
 
 
 @app.post("/rooms/{room_id}/moves")
