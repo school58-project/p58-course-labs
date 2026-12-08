@@ -85,7 +85,7 @@ def join(room_id: int, body: JoinIn) -> dict:
 def move(room_id: int, body: MoveIn) -> dict:
     public(room_id)
     r = rooms[room_id]
-    print(r, body)
+    # print(r, body)
 
 
     if body.player not in r["players"]:
@@ -108,14 +108,23 @@ def move(room_id: int, body: MoveIn) -> dict:
 
     if r['board'][cell] != '.':
         raise error(status=409,code='cell_taken',message='клетка уже занята')
-        
+
+    print(r['board'])    
 
     r["board"] = game.place(r["board"], cell, mark)
     r['turn'] = r['players'][1] if r["players"].index(body.player) == 0 else r['players'][0]
-    print(game.winner(r['board']))
-    if game.winner(r['board']) != None:
+    # if game.is_draw(r['board']):
+    #     body.player = None
+    # print(game.winner(r['board']))
+    if game.winner(r['board']) != None or game.is_draw(r['board']):
         r['status'] = 'finished'
-        r['winner'] = body.player 
+        if game.is_draw(r['board']):
+            body.player = None
+        else:
+            r['winner'] = body.player 
+        r['turn'] = None
+    else:
+        print('not winner', r)
     # print('ход смена',r['turn'])
     # TODO (задачи 4 и 5): проверки из спеки, смена хода, победа и ничья
     return public(room_id)
