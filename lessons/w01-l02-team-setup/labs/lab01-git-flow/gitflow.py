@@ -74,19 +74,31 @@ def commit_problems(message: str) -> list[str]:
 
 # Задача 5
 def parse_log(log: str) -> list[dict]:
-    """Вывод `git log --oneline` → список {"hash", "area", "text"}.
+    entries = []
+    for line in log.splitlines():
+        line = line.strip()
+        if not line:
+            continue
 
-    Для строк без области area = None, text — всё сообщение.
-    """
-    # TODO
-    return []
+        parts = line.split(maxsplit=1)
+        commit_hash = parts[0]
+        msg = parts[1] if len(parts) > 1 else ""
 
+        area, sep, text = msg.partition(": ")
+        if sep and area in COMMIT_AREAS:
+            entries.append({"hash": commit_hash, "area": area, "text": text})
+        else:
+            entries.append({"hash": commit_hash, "area": None, "text": msg})
+
+    return entries
 
 def count_by_area(log: str) -> dict[str, int]:
-    """Сколько коммитов в каждой области (коммиты без области не считаем)."""
-    # TODO: используйте parse_log
-    return {}
-
+    counts = {}
+    for item in parse_log(log):
+        area = item["area"]
+        if area is not None:
+            counts[area] = counts.get(area, 0) + 1
+    return counts
 
 # Задача 6
 def pr_problems(description: str) -> list[str]:
