@@ -53,24 +53,33 @@ def is_valid_branch(name: str) -> bool:
     """Соответствует ли имя ветки правилам проекта."""
     pattern = r"^(feature|fix|docs|chore)/[1-9][0-9]*-[a-z0-9]+(-[a-z0-9]+)*$"
     return re.fullmatch(pattern, name) is not None
-
 # Задача 4
 def commit_problems(message: str) -> list[str]:
-    """Список нарушений в первой строке сообщения коммита. Пустой список — всё хорошо."""
+    """Список нарушений в первой строке сообщения коммита."""
     problems = []
-    first = message.splitlines()[0]
+
+    lines = message.splitlines()
+    if not lines or not lines[0].strip():
+        return ["пустое сообщение"]
+
+    first = lines[0]
     area, sep, text = first.partition(": ")
+
     if not sep:
         problems.append("нет области: нужен формат «область: что сделано»")
     elif area not in COMMIT_AREAS:
         problems.append(f"неизвестная область {area!r}")
+
+    if sep and (not text or text[0].isupper()):
+        problems.append("описание должно начинаться со строчной буквы")
+
     if len(first) > 72:
         problems.append("первая строка длиннее 72 символов")
+
     if first.endswith("."):
         problems.append("точка в конце")
+
     return problems
-
-
 # Задача 5
 def parse_log(log: str) -> list[dict]:
     """Вывод `git log --oneline` → список {"hash", "area", "text"}.
