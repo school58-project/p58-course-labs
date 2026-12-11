@@ -12,4 +12,4 @@ class JoinIn(BaseModel):
 
 class MoveIn(BaseModel):
     player: str = Field(min_length=1, max_length=20, pattern=r"^\S(.*\S)?$")
-    cell: int
+    cell: int = Field(ge=0, le=8, strict=True)

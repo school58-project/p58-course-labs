@@ -1,5 +1,8 @@
 """API крестиков-ноликов. Каркас сгенерировал агент — сверьте его со SPEC.md и доделайте."""
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi import FastAPI, HTTPException
+from typing import Literal
 
 from . import game
 from .schemas import JoinIn, MoveIn, RoomCreate
@@ -14,7 +17,17 @@ def error(status: int, code: str, message: str) -> HTTPException:
     return HTTPException(status, detail={"code": code, "message": message})
 
 
-# TODO (задача 7*): ошибки валидации FastAPI (422) тоже должны быть в формате спеки.
+@app.exception_handler(RequestValidationError)
+def validation_error(request, exc):
+    return JSONResponse(
+        status_code=422,
+        content={
+            "detail": {
+                "code": "validation_error",
+                "message": "Некорректные данные запроса"
+            }
+        }
+    )
 
 
 def public(room_id: int) -> dict:
@@ -36,8 +49,16 @@ def create_room(body: RoomCreate) -> dict:
 
 
 @app.get("/rooms")
-def list_rooms() -> list[dict]:
-    return []   # TODO (задача 6)
+def list_rooms(
+    status: Literal["waiting", "playing", "finished"] | None = None
+) -> list[dict]:
+    result = []
+
+    for room_id in sorted(rooms):
+        if status is None or rooms[room_id]["status"] == status:
+            result.append(public(room_id))
+
+    return result
 
 
 @app.get("/rooms/{room_id}")
@@ -68,9 +89,44 @@ def join(room_id: int, body: JoinIn) -> dict:
 
 
 @app.post("/rooms/{room_id}/moves")
+
+@app.post("/rooms/{room_id}/moves")
 def move(room_id: int, body: MoveIn) -> dict:
+    if room_id not in rooms:
+        raise error(404, "room_not_found", "Комната не найдена")
+
     r = rooms[room_id]
-    mark = MARKS[r["players"].index(body.player)]
+
+    if body.player not in r["players"]:
+        raise error(403, "not_a_player", "Игрок не состоит в комнате")
+
+    if r["status"] != "playing":
+        raise error(409, "not_playing", "Партия не идёт")
+
+    if r["turn"] != body.player:
+        raise error(409, "not_your_turn", "Сейчас ходит другой игрок")
+
+    if r["board"][body.cell] != ".":
+        raise error(409, "cell_taken", "Клетка занята")
+
+    index = r["players"].index(body.player)
+    mark = MARKS[index]
+
+
     r["board"] = game.place(r["board"], body.cell, mark)
-    # TODO (задачи 4 и 5): проверки из спеки, смена хода, победа и ничья
+
+    if game.winner(r["board"]) is not None:
+        r["status"] = "finished"
+        r["winner"] = body.player
+        r["turn"] = None
+
+    elif game.is_draw(r["board"]):
+        r["status"] = "finished"
+        r["winner"] = None
+        r["turn"] = None
+
+    else:
+        r["turn"] = r["players"][1 - index]
+
     return public(room_id)
+
