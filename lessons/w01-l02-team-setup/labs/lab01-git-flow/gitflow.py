@@ -82,19 +82,50 @@ def commit_problems(message: str) -> list[str]:
     return problems
 # Задача 5
 def parse_log(log: str) -> list[dict]:
-    """Вывод `git log --oneline` → список {"hash", "area", "text"}.
+    """Вывод git log --oneline → список коммитов."""
+    result = []
 
-    Для строк без области area = None, text — всё сообщение.
-    """
-    # TODO
-    return []
+    for line in log.splitlines():
+        parts = line.split(" ", 1)
+
+        if len(parts) < 2:
+            continue
+
+        commit_hash = parts[0]
+        message = parts[1]
+
+        area, sep, text = message.partition(": ")
+
+        if sep and area in COMMIT_AREAS:
+            result.append({
+                "hash": commit_hash,
+                "area": area,
+                "text": text
+            })
+        else:
+            result.append({
+                "hash": commit_hash,
+                "area": None,
+                "text": message
+            })
+
+    return result
 
 
 def count_by_area(log: str) -> dict[str, int]:
-    """Сколько коммитов в каждой области (коммиты без области не считаем)."""
-    # TODO: используйте parse_log
-    return {}
+    """Сколько коммитов в каждой области."""
+    result = {}
 
+    for commit in parse_log(log):
+        area = commit["area"]
+
+        if area is not None:
+            if area not in result:
+                result[area] = 0
+
+            result[area] += 1
+
+    return result
 
 # Задача 6
 def pr_problems(description: str) -> list[str]:
@@ -110,4 +141,4 @@ def pr_problems(description: str) -> list[str]:
 def agents_md_problems(text: str) -> list[str]:
     """Нарушения в AGENTS.md: нет обязательных разделов или есть похожие на секреты строки."""
     # TODO
-    return []
+    retu
