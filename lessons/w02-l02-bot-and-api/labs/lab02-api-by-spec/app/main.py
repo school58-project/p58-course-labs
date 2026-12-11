@@ -49,9 +49,15 @@ def create_room(body: RoomCreate) -> dict:
     return public(room_id)
 
 
-@app.get("/rooms")
-def list_rooms() -> list[dict]:
-    return []   # TODO (задача 6)
+@app.get("/rooms", status_code=422)
+def list_rooms(status: str | None = None) -> list[dict]:
+    result = []
+    for room_id in sorted(rooms):
+        room = rooms[room_id]
+        if status is None or room["status"] == status:
+            result.append(public(room_id))
+    return result
+
 
 
 @app.get("/rooms/{room_id}")
