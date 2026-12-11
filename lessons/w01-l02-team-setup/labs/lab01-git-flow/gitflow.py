@@ -42,9 +42,10 @@ def slugify(title: str) -> str:
 # Задача 2
 def branch_name(issue: int, title: str, kind: str = "feature") -> str:
     """Имя ветки для issue: feature/12-knopka-igrat."""
-    # TODO: проверить kind и собрать имя
-    raise NotImplementedError
+    if kind not in ("feature", "fix"):
+        raise ValueError("Неизвестный тип ветки")
 
+    return f"{kind}/{issue}-{slugify(title)}"
 
 # Задача 3
 def is_valid_branch(name: str) -> bool:
