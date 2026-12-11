@@ -2,6 +2,7 @@
 
 Модуль используют в CI: он проверяет имена веток, сообщения коммитов, описание PR и AGENTS.md.
 """
+
 import re  # noqa: F401
 
 BRANCH_TYPES = ("feature", "fix", "docs", "chore")
@@ -50,9 +51,8 @@ def branch_name(issue: int, title: str, kind: str = "feature") -> str:
 # Задача 3
 def is_valid_branch(name: str) -> bool:
     """Соответствует ли имя ветки правилам проекта."""
-    kind, _, rest = name.partition("/")
-    return kind in BRANCH_TYPES and rest != ""
-
+    pattern = r"^(feature|fix|docs|chore)/[1-9][0-9]*-[a-z0-9]+(-[a-z0-9]+)*$"
+    return re.fullmatch(pattern, name) is not None
 
 # Задача 4
 def commit_problems(message: str) -> list[str]:
