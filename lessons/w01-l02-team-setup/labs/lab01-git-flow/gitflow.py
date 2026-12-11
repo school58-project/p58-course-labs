@@ -22,16 +22,23 @@ TRANSLIT = {
 def slugify(title: str) -> str:
     """Заголовок issue → slug: латиница, цифры и одиночные дефисы."""
     result = ""
+
     for ch in title.lower():
-        if ch in TRANSLIT:
+        if ch == "ё":
+            result += "e"
+        elif ch == "й":
+            result += "y"
+        elif ch == "щ":
+            result += "sch"
+        elif ch in TRANSLIT:
             result += TRANSLIT[ch]
         elif ch.isalnum():
             result += ch
         else:
-            result += "-"
+            if result and result[-1] != "-":
+                result += "-"
+
     return result.strip("-")
-
-
 # Задача 2
 def branch_name(issue: int, title: str, kind: str = "feature") -> str:
     """Имя ветки для issue: feature/12-knopka-igrat."""
