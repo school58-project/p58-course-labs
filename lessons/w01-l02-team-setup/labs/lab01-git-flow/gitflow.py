@@ -141,8 +141,22 @@ def pr_problems(description: str) -> list[str]:
 
     return problems
 
-# Задача 7*
+# Задача 7
 def agents_md_problems(text: str) -> list[str]:
-    """Нарушения в AGENTS.md: нет обязательных разделов или есть похожие на секреты строки."""
-    # TODO
-    retu
+    """Проверка AGENTS.md на обязательные разделы и секреты."""
+    problems = []
+
+    for section in AGENTS_SECTIONS:
+        if section not in text:
+            problems.append(f"нет раздела {section!r}")
+
+    if re.search(r"\b[A-Z0-9_]*(TOKEN|PASSWORD|SECRET|API_KEY)[A-Z0-9_]*\s*=\s*\S+", text, re.IGNORECASE):
+        problems.append("возможный секрет в присваивании")
+
+    if re.search(r"\b\d{6,}:[A-Za-z0-9_-]{20,}\b", text):
+        problems.append("возможный токен Telegram")
+
+    if "-----BEGIN OPENSSH PRIVATE KEY-----" in text:
+        problems.append("обнаружен приватный SSH-ключ")
+
+    return problems
