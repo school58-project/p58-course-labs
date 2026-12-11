@@ -131,11 +131,15 @@ def count_by_area(log: str) -> dict[str, int]:
 def pr_problems(description: str) -> list[str]:
     """Нарушения в описании pull request."""
     problems = []
+
     for section in PR_SECTIONS:
         if section not in description:
             problems.append(f"нет раздела {section!r}")
-    return problems
 
+    if not re.search(r"Closes #\d+", description):
+        problems.append("нет ссылки на задачу в формате Closes #12")
+
+    return problems
 
 # Задача 7*
 def agents_md_problems(text: str) -> list[str]:
