@@ -1,11 +1,17 @@
 """Логика крестиков-ноликов. Без FastAPI: чистые функции, легко тестировать."""
 
 LINES = [(0, 1, 2), (3, 4, 5), (6, 7, 8)]   # TODO (задача 5): а столбцы и диагонали?
-
-
+STOLB = [(0, 3 ,6), (1, 4, 7), (2, 5, 8)]
+DIAG = [(0, 4, 8), (2, 4, 6)]
 def winner(board: str) -> str | None:
     """Возвращает "X" или "O", если есть три в ряд, иначе None. board — 9 символов из "XO."."""
     for a, b, c in LINES:
+        if board[a] == board[b] == board[c]:
+            return board[a]
+    for a, b, c in STOLB:
+        if board[a] == board[b] == board[c]:
+            return board[a]
+    for a,b,c in DIAG:
         if board[a] == board[b] == board[c]:
             return board[a]
     return None
@@ -13,6 +19,12 @@ def winner(board: str) -> str | None:
 
 def is_draw(board: str) -> bool:
     """Ничья: свободных клеток нет и победителя нет."""
+    for el in board:
+        if el == ".":
+            return False
+    if winner(board) == None:
+        return True
+
     raise NotImplementedError("задача 5")
 
 
