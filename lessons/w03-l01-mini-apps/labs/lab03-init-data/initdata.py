@@ -64,7 +64,7 @@ def data_check_string(fields: dict[str, str]) -> str:
 
 
 def secret_key(bot_token: str) -> bytes:
-    return hmac.new(bot_token.encode(), b"WebAppData", hashlib.sha256).digest()
+    return hmac.new( b"WebAppData",bot_token.encode(), hashlib.sha256).digest()
 
 
 def compute_hash(fields: dict[str, str], bot_token: str) -> str:
