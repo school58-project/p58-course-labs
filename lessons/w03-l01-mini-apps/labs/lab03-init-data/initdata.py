@@ -18,6 +18,8 @@ from dataclasses import dataclass
 
 from fastapi import Depends, FastAPI, Header, HTTPException  # noqa: F401
 
+from urllib.parse import parse_qsl
+
 
 class InitDataError(Exception):
     def __init__(self, code: str):
@@ -35,10 +37,21 @@ class WebAppUser:
 
 def parse_init_data(raw: str) -> dict[str, str]:
     """Строка запроса → словарь. Значения декодированы. Повтор ключа или мусор — InitDataError("malformed")."""
+    if not raw or not isinstance(raw, str):
+        raise InitDataError("malformed")
+    try:
+        p = parse_qsl(raw,keep_blank_values=True, strict_parsing=True)   
+    except ValueError:
+        raise InitDataError("malformed")
+
     fields = {}
-    for pair in raw.split("&"):
-        k, v = pair.split("=")
+    for k, v in p:
+        if not k or k in fields:
+            raise InitDataError("malformed")
         fields[k] = v
+    
+    # print(fields)
+
     return fields
 
 
