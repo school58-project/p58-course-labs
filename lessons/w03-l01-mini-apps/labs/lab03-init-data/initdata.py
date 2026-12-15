@@ -44,13 +44,12 @@ def parse_init_data(raw: str) -> dict[str, str]:
     except ValueError:
         raise InitDataError("malformed")
 
-    fields = {}
+    fields = {} #проверка на мусор и повтор
     for k, v in p:
         if not k or k in fields:
             raise InitDataError("malformed")
         fields[k] = v
     
-    # print(fields)
 
     return fields
 
