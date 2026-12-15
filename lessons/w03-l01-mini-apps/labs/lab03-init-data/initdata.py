@@ -55,7 +55,12 @@ def parse_init_data(raw: str) -> dict[str, str]:
 
 
 def data_check_string(fields: dict[str, str]) -> str:
-    return "&".join(f"{k}={fields[k]}" for k in sorted(fields))
+    f = []
+    for k in sorted(fields):
+        if k not in ['hash', 'key=value']:
+            f.append(f"{k}={fields[k]}")
+    print(f,"&".join(f))
+    return "\n".join(f)
 
 
 def secret_key(bot_token: str) -> bytes:
