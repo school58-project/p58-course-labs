@@ -38,16 +38,16 @@ class WebAppUser:
 def parse_init_data(raw: str) -> dict[str, str]:
     """Строка запроса → словарь. Значения декодированы. Повтор ключа или мусор — InitDataError("malformed")."""
     if not raw or not isinstance(raw, str):
-        raise InitDataError("malformed")
+        return False
     try:
         p = parse_qsl(raw,keep_blank_values=True, strict_parsing=True)   
     except ValueError:
-        raise InitDataError("malformed")
+        return False
 
     fields = {} #проверка на мусор и повтор
     for k, v in p:
         if not k or k in fields:
-            raise InitDataError("malformed")
+            return False
         fields[k] = v
     
 
@@ -77,8 +77,13 @@ def sign(fields: dict[str, str], bot_token: str) -> str:
 
 
 def verify(raw: str, bot_token: str) -> bool:
+
     fields = parse_init_data(raw)
-    return fields["hash"] == compute_hash(fields, bot_token)
+    if not fields or "hash" not in fields:
+        return False
+    
+    expected_hash = compute_hash(fields, bot_token)
+    return hmac.compare_digest(fields["hash"], expected_hash)
 
 
 def validate(raw: str, bot_token: str, now: int, max_age: int = 86400) -> WebAppUser:
