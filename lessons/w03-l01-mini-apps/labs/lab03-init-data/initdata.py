@@ -15,9 +15,9 @@ import hashlib
 import hmac
 import json  # noqa: F401
 from dataclasses import dataclass
-
+from urllib.parse import unquote
 from fastapi import Depends, FastAPI, Header, HTTPException  # noqa: F401
-
+from urllib.parse import unquote_plus
 
 class InitDataError(Exception):
     def __init__(self, code: str):
@@ -37,17 +37,28 @@ def parse_init_data(raw: str) -> dict[str, str]:
     """Строка запроса → словарь. Значения декодированы. Повтор ключа или мусор — InitDataError("malformed")."""
     fields = {}
     for pair in raw.split("&"):
-        k, v = pair.split("=")
+        if "=" not in pair:
+            raise InitDataError("malformed")
+        k, v = pair.split("=", 1)
+        k = unquote_plus(k)
+        v = unquote_plus(v)
+        if k in fields:
+            raise InitDataError("malformed")
         fields[k] = v
     return fields
 
 
 def data_check_string(fields: dict[str, str]) -> str:
-    return "&".join(f"{k}={fields[k]}" for k in sorted(fields))
+    l = []
+    for k in sorted(fields):
+        if k == "hash":
+            continue
+        l.append(f"{k}={fields[k]}")
+    return "\n".join(l)
 
 
 def secret_key(bot_token: str) -> bytes:
-    return hmac.new(bot_token.encode(), b"WebAppData", hashlib.sha256).digest()
+    return hmac.new(b"WebAppData", bot_token.encode(), hashlib.sha256).digest()
 
 
 def compute_hash(fields: dict[str, str], bot_token: str) -> str:
@@ -56,17 +67,55 @@ def compute_hash(fields: dict[str, str], bot_token: str) -> str:
 
 def sign(fields: dict[str, str], bot_token: str) -> str:
     """Подписать поля (так делает Telegram) — нужно для тестов и локальной отладки. Вернуть строку запроса с hash."""
-    raise NotImplementedError("задача 6")
+    d = {}
+    for k in fields:
+        if k != "hash":
+            d[k] = fields[k]
+    h = compute_hash(d, bot_token)
+    d["hash"] = h
+    p = []
+    for k in d:
+        p.append(k + "=" + d[k])
+    return "&".join(p)
 
 
 def verify(raw: str, bot_token: str) -> bool:
-    fields = parse_init_data(raw)
-    return fields["hash"] == compute_hash(fields, bot_token)
+    try:
+        fields = parse_init_data(raw)
+    except InitDataError:
+        return False
+    if "hash" not in fields:
+        return False
+    return hmac.compare_digest(fields["hash"], compute_hash(fields, bot_token))
 
 
 def validate(raw: str, bot_token: str, now: int, max_age: int = 86400) -> WebAppUser:
     """Проверить подпись и свежесть, вернуть пользователя. Ошибки: bad_hash, expired, no_user."""
-    raise NotImplementedError("задача 5")
+    if not verify(raw, bot_token):
+        raise InitDataError("bad_hash")
+    f = parse_init_data(raw)
+    if "auth_date" not in f:
+        raise InitDataError("expired")
+    a = int(f["auth_date"])
+    if now - a > max_age:
+        raise InitDataError("expired")
+    if a > now:
+        raise InitDataError("expired")
+    if "user" not in f:
+        raise InitDataError("no_user")
+    try:
+        d = json.loads(f["user"])
+    except ValueError:
+        raise InitDataError("no_user")
+    if "id" not in d or "first_name" not in d:
+        raise InitDataError("no_user")
+    return WebAppUser(
+        id=d["id"],
+        first_name=d["first_name"],
+        username=d.get("username"),
+        language_code=d.get("language_code"),
+    )
+ 
 
 
 # ---- задача 7*: FastAPI ----
@@ -76,7 +125,12 @@ app = FastAPI()
 
 
 def current_user(authorization: str | None = Header(default=None)) -> WebAppUser:
-    raise NotImplementedError("задача 7")
+    if authorization is None or not authorization.startswith("tma "):
+        raise HTTPException(401, detail={"code": "no_init_data", "message": "Нет initData"})
+    try:
+        return validate(authorization[4:], BOT_TOKEN, CLOCK["now"])
+    except InitDataError as e:
+        raise HTTPException(401, detail={"code": e.code, "message": "Ошибка initData"})
 
 
 @app.get("/me")
