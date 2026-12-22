@@ -92,12 +92,40 @@ def verify(raw: str, bot_token: str) -> bool:
 
 def validate(raw: str, bot_token: str, now: int, max_age: int = 86400) -> WebAppUser:
     """Проверить подпись и свежесть, вернуть пользователя. Ошибки: bad_hash, expired, no_user."""
-    field = parse_init_data(raw)
+    fields = parse_init_data(raw)
 
-    print(field)
-    print(raw[16:], bot_token[8:], now,max_age,field['auth_date'])
-    #лучше заново сделать
-    return WebAppUser(id=None)#,first_name=json.loads(field['user'])['first_name'])#id надо дописать расшифровщик
+    if not verify(raw, bot_token):
+        raise InitDataError("bad_hash")
+
+    try:
+        auth_date = int(fields["auth_date"])
+    except (KeyError, ValueError):
+        raise InitDataError("expired")
+    
+    if now - auth_date > max_age or auth_date > now:
+        raise InitDataError("expired")
+
+    raw_user = fields.get("user")
+    if not raw_user:
+        raise InitDataError("no_user")
+    
+    try:
+        user_data = json.loads(raw_user)
+    except json.JSONDecodeError:
+        raise InitDataError("no_user")
+
+    
+    if not isinstance(user_data, dict) or not isinstance(user_data.get("id"), int) or isinstance(user_data.get("id"), bool):
+        raise InitDataError("no_user")
+
+
+
+    return WebAppUser(
+        id=user_data["id"],
+        first_name=user_data.get("first_name", ""),
+        username=user_data.get("username"),
+        language_code=user_data.get("language_code"),
+    )
 
 
 # ---- задача 7*: FastAPI ----
