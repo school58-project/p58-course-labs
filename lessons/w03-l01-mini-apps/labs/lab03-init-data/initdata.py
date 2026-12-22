@@ -17,7 +17,7 @@ import json  # noqa: F401
 from dataclasses import dataclass
 
 from fastapi import Depends, FastAPI, Header, HTTPException  # noqa: F401
-
+from urllib.parse import parse_qsl, urlencode
 
 class InitDataError(Exception):
     def __init__(self, code: str):
@@ -36,18 +36,35 @@ class WebAppUser:
 def parse_init_data(raw: str) -> dict[str, str]:
     """Строка запроса → словарь. Значения декодированы. Повтор ключа или мусор — InitDataError("malformed")."""
     fields = {}
-    for pair in raw.split("&"):
-        k, v = pair.split("=")
+
+    try:
+        pairs = parse_qsl(raw, keep_blank_values=True,
+                          strict_parsing=True)
+    except ValueError:
+        raise InitDataError("malformed")
+
+    for k, v in pairs:
+        if k in fields:
+            raise InitDataError("malformed")
         fields[k] = v
+
     return fields
 
 
 def data_check_string(fields: dict[str, str]) -> str:
-    return "&".join(f"{k}={fields[k]}" for k in sorted(fields))
+    return "\n".join(
+        f"{k}={fields[k]}"
+        for k in sorted(fields)
+        if k != "hash"
+    )
 
 
 def secret_key(bot_token: str) -> bytes:
-    return hmac.new(bot_token.encode(), b"WebAppData", hashlib.sha256).digest()
+    return hmac.new(
+        b"WebAppData",
+        bot_token.encode(),
+        hashlib.sha256
+    ).digest()
 
 
 def compute_hash(fields: dict[str, str], bot_token: str) -> str:
@@ -55,18 +72,58 @@ def compute_hash(fields: dict[str, str], bot_token: str) -> str:
 
 
 def sign(fields: dict[str, str], bot_token: str) -> str:
-    """Подписать поля (так делает Telegram) — нужно для тестов и локальной отладки. Вернуть строку запроса с hash."""
-    raise NotImplementedError("задача 6")
+    result = fields.copy()
+    result.pop("hash", None)
+
+    result["hash"] = compute_hash(result, bot_token)
+
+    return urlencode(result)
 
 
 def verify(raw: str, bot_token: str) -> bool:
+    try:
+        fields = parse_init_data(raw)
+
+        if "hash" not in fields:
+            return False
+
+        return hmac.compare_digest(
+            fields["hash"],
+            compute_hash(fields, bot_token)
+        )
+
+    except (InitDataError, TypeError):
+        return False
+
+
+def validate(raw: str, bot_token: str, now: int,
+             max_age: int = 86400) -> WebAppUser:
+
+    if not verify(raw, bot_token):
+        raise InitDataError("bad_hash")
+
     fields = parse_init_data(raw)
-    return fields["hash"] == compute_hash(fields, bot_token)
 
+    try:
+        auth_date = int(fields["auth_date"])
+    except (KeyError, ValueError):
+        raise InitDataError("expired")
 
-def validate(raw: str, bot_token: str, now: int, max_age: int = 86400) -> WebAppUser:
-    """Проверить подпись и свежесть, вернуть пользователя. Ошибки: bad_hash, expired, no_user."""
-    raise NotImplementedError("задача 5")
+    if auth_date > now or now - auth_date > max_age:
+        raise InitDataError("expired")
+
+    try:
+        user = json.loads(fields["user"])
+
+        return WebAppUser(
+            id=user["id"],
+            first_name=user["first_name"],
+            username=user.get("username"),
+            language_code=user.get("language_code")
+        )
+
+    except (KeyError, ValueError, TypeError):
+        raise InitDataError("no_user")
 
 
 # ---- задача 7*: FastAPI ----
@@ -75,8 +132,28 @@ CLOCK = {"now": 1_760_000_000}       # в тестах время подменя
 app = FastAPI()
 
 
-def current_user(authorization: str | None = Header(default=None)) -> WebAppUser:
-    raise NotImplementedError("задача 7")
+def current_user(
+    authorization: str | None = Header(default=None)
+) -> WebAppUser:
+
+    if not authorization or not authorization.startswith("tma "):
+        raise HTTPException(
+            status_code=401,
+            detail={"code": "no_init_data"}
+        )
+
+    try:
+        return validate(
+            authorization[4:],
+            BOT_TOKEN,
+            CLOCK["now"]
+        )
+
+    except InitDataError as e:
+        raise HTTPException(
+            status_code=401,
+            detail={"code": e.code}
+        )
 
 
 @app.get("/me")
