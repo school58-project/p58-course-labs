@@ -18,7 +18,8 @@ from dataclasses import dataclass
 
 from fastapi import Depends, FastAPI, Header, HTTPException  # noqa: F401
 
-from urllib.parse import parse_qsl
+from urllib.parse import parse_qsl, urlencode
+
 
 
 class InitDataError(Exception):
@@ -73,7 +74,9 @@ def compute_hash(fields: dict[str, str], bot_token: str) -> str:
 
 def sign(fields: dict[str, str], bot_token: str) -> str:
     """Подписать поля (так делает Telegram) — нужно для тестов и локальной отладки. Вернуть строку запроса с hash."""
-    raise NotImplementedError("задача 6")
+    clean = {k: str(v) for k, v in fields.items() if k != "hash"}
+    clean["hash"] = compute_hash(clean, bot_token)
+    return urlencode(clean)
 
 
 def verify(raw: str, bot_token: str) -> bool:
