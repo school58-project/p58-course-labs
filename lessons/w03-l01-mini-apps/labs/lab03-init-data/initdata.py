@@ -77,13 +77,17 @@ def sign(fields: dict[str, str], bot_token: str) -> str:
 
 
 def verify(raw: str, bot_token: str) -> bool:
+    try:
+        fields = parse_init_data(raw)
+    except InitDataError:
+        return False
 
-    fields = parse_init_data(raw)
     if not fields or "hash" not in fields:
         return False
-    
+
     expected_hash = compute_hash(fields, bot_token)
     return hmac.compare_digest(fields["hash"], expected_hash)
+
 
 
 def validate(raw: str, bot_token: str, now: int, max_age: int = 86400) -> WebAppUser:
