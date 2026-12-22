@@ -38,20 +38,20 @@ class WebAppUser:
 def parse_init_data(raw: str) -> dict[str, str]:
     """Строка запроса → словарь. Значения декодированы. Повтор ключа или мусор — InitDataError("malformed")."""
     if not raw or not isinstance(raw, str):
-        return False
+        raise InitDataError("malformed")
     try:
-        p = parse_qsl(raw,keep_blank_values=True, strict_parsing=True)   
+        p = parse_qsl(raw, keep_blank_values=True, strict_parsing=True)
     except ValueError:
-        return False
+        raise InitDataError("malformed")
 
-    fields = {} #проверка на мусор и повтор
+    fields = {}  # проверка на мусор и повтор
     for k, v in p:
         if not k or k in fields:
-            return False
+            raise InitDataError("malformed")
         fields[k] = v
-    
 
     return fields
+
 
 
 def data_check_string(fields: dict[str, str]) -> str:
@@ -88,7 +88,12 @@ def verify(raw: str, bot_token: str) -> bool:
 
 def validate(raw: str, bot_token: str, now: int, max_age: int = 86400) -> WebAppUser:
     """Проверить подпись и свежесть, вернуть пользователя. Ошибки: bad_hash, expired, no_user."""
-    raise NotImplementedError("задача 5")
+    field = parse_init_data(raw)
+
+    print(field)
+    print(raw[16:], bot_token[8:], now,max_age,field['auth_date'])
+    #лучше заново сделать
+    return WebAppUser(id=None)#,first_name=json.loads(field['user'])['first_name'])#id надо дописать расшифровщик
 
 
 # ---- задача 7*: FastAPI ----
