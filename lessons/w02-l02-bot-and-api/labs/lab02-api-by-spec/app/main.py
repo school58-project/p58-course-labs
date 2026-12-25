@@ -1,6 +1,9 @@
 
-"""API крестиков-ноликов. Каркас сгенерировал агент — сверьте его со SPEC.md и доделайте."""
-from fastapi import FastAPI, HTTPException
+
+"""API крестиков-ноликов."""
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 
 from . import game
 from .schemas import JoinIn, MoveIn, RoomCreate
@@ -11,11 +14,21 @@ MARKS = ("X", "O")
 
 
 def error(status: int, code: str, message: str) -> HTTPException:
-    """Ошибка в формате спеки: {"detail": {"code": ..., "message": ...}}."""
     return HTTPException(status, detail={"code": code, "message": message})
 
 
-# TODO (задача 7*): ошибки валидации FastAPI (422) тоже должны быть в формате спеки.
+# ЗАДАНИЕ 7: единый формат ошибок валидации
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request: Request, exc: RequestValidationError):
+    return JSONResponse(
+        status_code=422,
+        content={
+            "detail": {
+                "code": "validation_error",
+                "message": "Некорректные данные запроса"
+            }
+        }
+    )
 
 
 def public(room_id: int) -> dict:
@@ -48,9 +61,19 @@ def create_room(body: RoomCreate) -> dict:
     return public(room_id)
 
 
+# ЗАДАНИЕ 6: список комнат и фильтр по статусу
 @app.get("/rooms")
-def list_rooms() -> list[dict]:
-    return []   # TODO (задача 6)
+def list_rooms(status: str | None = None) -> list[dict]:
+    if status is not None and status not in ("waiting", "playing", "finished"):
+        raise error(422, "validation_error", "Некорректный статус комнаты")
+
+    result = []
+
+    for room_id in sorted(rooms):
+        if status is None or rooms[room_id]["status"] == status:
+            result.append(public(room_id))
+
+    return result
 
 
 @app.get("/rooms/{room_id}")
